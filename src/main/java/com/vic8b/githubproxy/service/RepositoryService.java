@@ -2,7 +2,7 @@ package com.vic8b.githubproxy.service;
 
 import com.vic8b.githubproxy.client.GitHubClient;
 import com.vic8b.githubproxy.dto.GitHubResponseDto;
-import com.vic8b.githubproxy.dto.RepositoryDataDto;
+import com.vic8b.githubproxy.dto.RepositoryDto;
 import com.vic8b.githubproxy.exception.local.LocalRepositoryAlreadyExistsException;
 import com.vic8b.githubproxy.exception.local.LocalRepositoryNotFoundException;
 import com.vic8b.githubproxy.mapper.RepositoryMapper;
@@ -21,7 +21,7 @@ public class RepositoryService {
     private final GitHubClient gitHubClient;
     private final RepositoryMapper repositoryMapper;
 
-    public RepositoryDataDto getRepository(String owner, String repositoryName) {
+    public RepositoryDto getRepository(String owner, String repositoryName) {
         log.info("Finding repository with name {} and owner {}", repositoryName, owner);
         GitHubResponseDto repositoryData = gitHubClient.getRepositoryData(owner, repositoryName);
         log.info("Found repository {} by {}", repositoryName, owner);
@@ -29,30 +29,33 @@ public class RepositoryService {
     }
 
     @Transactional
-    public RepositoryDataDto saveRepository(String owner, String repositoryName) {
+    public RepositoryDto saveRepository(String owner, String repositoryName) {
         log.info("Saving repository {} by {} data", repositoryName, owner);
         validateRepositoryDoesNotExist(owner, repositoryName);
         GitHubResponseDto repositoryData = gitHubClient.getRepositoryData(owner, repositoryName);
-        gitHubDataRepository.save(repositoryMapper.toEntity(repositoryData, owner, repositoryName));
+        GitHubRepositoryEntity repository = repositoryMapper.toEntity(repositoryData, owner, repositoryName);
+        GitHubRepositoryEntity savedRepository = gitHubDataRepository.save(repository);
         log.info("Local data saved for repository {} by {}", repositoryName, owner);
-        return repositoryMapper.toDto(repositoryData);
+        return repositoryMapper.toDto(savedRepository);
     }
 
-    public RepositoryDataDto getSavedRepository(String owner, String repositoryName) {
+    public RepositoryDto getLocalRepository(String owner, String repositoryName) {
         log.info("Finding local repository data for repository {} by {}", repositoryName, owner);
         return repositoryMapper.toDto(findRepositoryByNameAndOwnerOrThrow(owner, repositoryName));
     }
 
-    public RepositoryDataDto updateLocalRepository(String owner, String repositoryName) {
+    @Transactional
+    public RepositoryDto updateLocalRepository(String owner, String repositoryName) {
         log.info("Updating local repository data for repository {} by {}", repositoryName, owner);
         GitHubRepositoryEntity localRepository = findRepositoryByNameAndOwnerOrThrow(owner, repositoryName);
         GitHubResponseDto gitHubResponse = gitHubClient.getRepositoryData(owner, repositoryName);
-        localRepository.updateData(gitHubResponse);
-        gitHubDataRepository.save(localRepository);
+        localRepository.update(gitHubResponse);
+        GitHubRepositoryEntity savedRepository = gitHubDataRepository.save(localRepository);
         log.info("Local data updated for repository {} by {}", repositoryName, owner);
-        return repositoryMapper.toDto(localRepository);
+        return repositoryMapper.toDto(savedRepository);
     }
 
+    @Transactional
     public void deleteLocalRepository(String owner, String repositoryName) {
         log.info("Removing repository {} by {}", repositoryName, owner);
         GitHubRepositoryEntity repository = findRepositoryByNameAndOwnerOrThrow(owner, repositoryName);

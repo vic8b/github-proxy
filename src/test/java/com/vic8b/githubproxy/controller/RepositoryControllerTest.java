@@ -1,6 +1,6 @@
 package com.vic8b.githubproxy.controller;
 
-import com.vic8b.githubproxy.dto.RepositoryDataDto;
+import com.vic8b.githubproxy.dto.RepositoryDto;
 import com.vic8b.githubproxy.exception.client.GitHubRepositoryNotFoundException;
 import com.vic8b.githubproxy.exception.local.LocalRepositoryAlreadyExistsException;
 import com.vic8b.githubproxy.exception.local.LocalRepositoryNotFoundException;
@@ -34,9 +34,9 @@ class RepositoryControllerTest {
         // given
         String owner = "owner";
         String repositoryName = "name";
-        RepositoryDataDto dataDto = new RepositoryDataDto("full-name", null,
+        RepositoryDto repositoryDto = new RepositoryDto("full-name", null,
                 "http://api.github.com/url", 0L, Instant.parse("2026-10-01T12:00:00Z"));
-        when(repositoryService.getRepository(owner, repositoryName)).thenReturn(dataDto);
+        when(repositoryService.getRepository(owner, repositoryName)).thenReturn(repositoryDto);
 
         // when + then
         mvc.perform(get("/repositories/{owner}/{repositoryName}", owner, repositoryName))
@@ -53,9 +53,9 @@ class RepositoryControllerTest {
         // given
         String owner = "owner";
         String repositoryName = "name";
-        RepositoryDataDto dataDto = new RepositoryDataDto("full-name", null,
+        RepositoryDto repositoryDto = new RepositoryDto("full-name", null,
                 "http://api.github.com/url", 0L, Instant.parse("2026-10-01T12:00:00Z"));
-        when(repositoryService.saveRepository(owner, repositoryName)).thenReturn(dataDto);
+        when(repositoryService.saveRepository(owner, repositoryName)).thenReturn(repositoryDto);
 
         // when + then
         mvc.perform(post("/repositories/{owner}/{repositoryName}", owner, repositoryName))
@@ -72,9 +72,9 @@ class RepositoryControllerTest {
         // given
         String owner = "owner";
         String repositoryName = "name";
-        RepositoryDataDto dataDto = new RepositoryDataDto("full-name", null,
+        RepositoryDto repositoryDto = new RepositoryDto("full-name", null,
                 "http://api.github.com/url", 0L, Instant.parse("2026-10-01T12:00:00Z"));
-        when(repositoryService.getSavedRepository(owner, repositoryName)).thenReturn(dataDto);
+        when(repositoryService.getLocalRepository(owner, repositoryName)).thenReturn(repositoryDto);
 
         // when + then
         mvc.perform(get("/local/repositories/{owner}/{repositoryName}", owner, repositoryName))
@@ -123,7 +123,7 @@ class RepositoryControllerTest {
         // given
         String owner = "owner";
         String repositoryName = "name";
-        when(repositoryService.getSavedRepository(owner, repositoryName))
+        when(repositoryService.getLocalRepository(owner, repositoryName))
                 .thenThrow(new LocalRepositoryNotFoundException(owner, repositoryName));
 
         // when + then

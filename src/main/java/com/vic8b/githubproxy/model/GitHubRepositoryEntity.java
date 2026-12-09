@@ -34,6 +34,14 @@ public class GitHubRepositoryEntity {
     @Column(nullable = false)
     private Instant createdAt;
 
+    public void update(GitHubResponseDto responseData) {
+        this.fullName = responseData.fullName();
+        this.description = responseData.description();
+        this.cloneUrl = responseData.cloneUrl();
+        this.stargazersCount = responseData.stargazersCount();
+        this.createdAt = responseData.createdAt();
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -44,13 +52,5 @@ public class GitHubRepositoryEntity {
     @Override
     public int hashCode() {
         return getClass().hashCode();
-    }
-
-    public void updateData(GitHubResponseDto responseData) {
-        this.fullName = responseData.fullName();
-        this.description = responseData.description();
-        this.cloneUrl = responseData.cloneUrl();
-        this.stargazersCount = responseData.stargazersCount();
-        this.createdAt = responseData.createdAt();
     }
 }

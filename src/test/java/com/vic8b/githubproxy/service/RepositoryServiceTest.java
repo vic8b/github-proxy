@@ -2,7 +2,7 @@ package com.vic8b.githubproxy.service;
 
 import com.vic8b.githubproxy.client.GitHubClient;
 import com.vic8b.githubproxy.dto.GitHubResponseDto;
-import com.vic8b.githubproxy.dto.RepositoryDataDto;
+import com.vic8b.githubproxy.dto.RepositoryDto;
 import com.vic8b.githubproxy.exception.client.GitHubRepositoryNotFoundException;
 import com.vic8b.githubproxy.exception.local.LocalRepositoryAlreadyExistsException;
 import com.vic8b.githubproxy.exception.local.LocalRepositoryNotFoundException;
@@ -51,7 +51,7 @@ class RepositoryServiceTest {
         when(gitHubClient.getRepositoryData(owner, repositoryName)).thenReturn(response);
 
         // when
-        RepositoryDataDto foundRepository = repositoryService.getRepository(owner, repositoryName);
+        RepositoryDto foundRepository = repositoryService.getRepository(owner, repositoryName);
 
         // then
         assertAll(
@@ -72,25 +72,28 @@ class RepositoryServiceTest {
         Instant creationDate = Instant.parse("2026-10-01T12:00:00Z");
         GitHubResponseDto response = new GitHubResponseDto(repositoryName, null,
                 "http://api.github.com/url", 0L, creationDate);
+        GitHubRepositoryEntity savedEntity = new GitHubRepositoryEntity(1L, owner, repositoryName,
+                "medical-clinic", null, "http://api.github.com/url", 0L, creationDate);
         when(gitHubDataRepository.existsByOwnerAndRepositoryName(owner, repositoryName)).thenReturn(false);
         when(gitHubClient.getRepositoryData(owner, repositoryName)).thenReturn(response);
+        when(gitHubDataRepository.save(any(GitHubRepositoryEntity.class))).thenReturn(savedEntity);
 
         // when
-        RepositoryDataDto savedRepositoryData = repositoryService.saveRepository(owner, repositoryName);
+        RepositoryDto savedRepository = repositoryService.saveRepository(owner, repositoryName);
 
         // then
         assertAll(
-                () -> assertThat(savedRepositoryData.fullName()).isEqualTo("medical-clinic"),
-                () -> assertThat(savedRepositoryData.description()).isNull(),
-                () -> assertThat(savedRepositoryData.cloneUrl()).isEqualTo("http://api.github.com/url"),
-                () -> assertThat(savedRepositoryData.stars()).isEqualTo(0L),
-                () -> assertThat(savedRepositoryData.createdAt()).isEqualTo(Instant.parse("2026-10-01T12:00:00Z"))
+                () -> assertThat(savedRepository.fullName()).isEqualTo("medical-clinic"),
+                () -> assertThat(savedRepository.description()).isNull(),
+                () -> assertThat(savedRepository.cloneUrl()).isEqualTo("http://api.github.com/url"),
+                () -> assertThat(savedRepository.stars()).isEqualTo(0L),
+                () -> assertThat(savedRepository.createdAt()).isEqualTo(Instant.parse("2026-10-01T12:00:00Z"))
         );
         verify(gitHubDataRepository).save(any(GitHubRepositoryEntity.class));
     }
 
     @Test
-    void getSavedRepository_WithExistingRepository_ReturnedRepositoryDataDto() {
+    void getLocalRepository_WithExistingRepository_ReturnedRepositoryDataDto() {
         // given
         String owner = "vic8b";
         String repositoryName = "medical-clinic";
@@ -100,7 +103,7 @@ class RepositoryServiceTest {
         when(gitHubDataRepository.findByOwnerAndRepositoryName(owner, repositoryName)).thenReturn(Optional.of(savedRepository));
 
         // when
-        RepositoryDataDto returnedRepository = repositoryService.getSavedRepository(owner, repositoryName);
+        RepositoryDto returnedRepository = repositoryService.getLocalRepository(owner, repositoryName);
 
         // then
         assertAll(
@@ -142,7 +145,7 @@ class RepositoryServiceTest {
     }
 
     @Test
-    void getSavedRepository_WithNotExistingRepository_ThrownLocalRepositoryNotFoundException() {
+    void getLocalRepository_WithNotExistingRepository_ThrownLocalRepositoryNotFoundException() {
         // given
         String notExistingOwner = "vic8b";
         String notExistingRepositoryName = "medical-clinic";
@@ -150,7 +153,7 @@ class RepositoryServiceTest {
                 .thenReturn(Optional.empty());
 
         // when + then
-        assertThatThrownBy(() -> repositoryService.getSavedRepository(notExistingOwner, notExistingRepositoryName))
+        assertThatThrownBy(() -> repositoryService.getLocalRepository(notExistingOwner, notExistingRepositoryName))
                 .isInstanceOf(LocalRepositoryNotFoundException.class)
                 .hasMessage("Repository medical-clinic by vic8b not found");
     }
