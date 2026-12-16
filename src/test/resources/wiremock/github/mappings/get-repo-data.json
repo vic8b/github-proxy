@@ -1,0 +1,8 @@
+{
+  "request": {"method": "GET", "url": "/repos/vic8b/medical-clinic"},
+  "response": {
+    "status": 200,
+    "headers": {"Content-Type": "application/json"},
+    "bodyFileName": "repos/repo-data.json"
+  }
+}
