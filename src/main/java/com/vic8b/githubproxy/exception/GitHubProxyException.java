@@ -11,4 +11,9 @@ public abstract class GitHubProxyException extends RuntimeException {
         super(message);
         this.status = status;
     }
+
+    public GitHubProxyException(String message, HttpStatus status, Throwable cause) {
+        super(message, cause);
+        this.status = status;
+    }
 }

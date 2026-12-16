@@ -1,8 +1,10 @@
 package com.vic8b.githubproxy.client;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.http.Fault;
 import com.vic8b.githubproxy.dto.GitHubResponseDto;
 import com.vic8b.githubproxy.exception.client.GitHubRepositoryNotFoundException;
+import com.vic8b.githubproxy.exception.client.GitHubUnavailableException;
 import feign.RetryableException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,17 +53,6 @@ class GitHubClientTest {
     }
 
     @Test
-    void getRepositoryData_WithUnavailableServer_ThrownRetryableException() {
-        // given
-        wireMock.stubFor(get(urlEqualTo("/repos/vic8b/medical-clinic"))
-                .willReturn(serviceUnavailable()));
-
-        // when + then
-        assertThatThrownBy(() -> gitHubClient.getRepositoryData("vic8b", "medical-clinic"))
-                .isInstanceOf(RetryableException.class);
-    }
-
-    @Test
     void getRepositoryData_WithNotExistingRepository_ThrownGitHubRepositoryNotFoundException() {
         // given
         wireMock.stubFor(get(urlEqualTo("/repos/vic8b/medical-clinic"))
@@ -73,18 +64,7 @@ class GitHubClientTest {
     }
 
     @Test
-    void getRepositoryData_WithNotExistingRepository_ThrownRetryableException() {
-        // given
-        wireMock.stubFor(get(urlEqualTo("/repos/vic8b/medical-clinic"))
-                .willReturn(serviceUnavailable()));
-
-        // when + then
-        assertThatThrownBy(() -> gitHubClient.getRepositoryData("vic8b", "medical-clinic"))
-                .isInstanceOf(RetryableException.class);
-    }
-
-    @Test
-    void getRepositoryData_WithExhaustedRetryAttempts_ThrownRetryableException() {
+    void getRepositoryData_WithExhaustedRetryAttempts_ThrownGitHubUnavailableException() {
         // given
         String path = "/repos/vic8b/medical-clinic";
         wireMock.stubFor(get(urlEqualTo(path))
@@ -92,7 +72,8 @@ class GitHubClientTest {
 
         // when + then
         assertThatThrownBy(() -> gitHubClient.getRepositoryData("vic8b", "medical-clinic"))
-                .isInstanceOf(RetryableException.class);
+                .isInstanceOf(GitHubUnavailableException.class)
+                .hasCauseInstanceOf(RetryableException.class);
         wireMock.verify(3, getRequestedFor(urlEqualTo(path)));
     }
 
@@ -127,5 +108,17 @@ class GitHubClientTest {
                 () -> assertThat(response.createdAt()).isEqualTo(Instant.parse("2026-10-01T12:00:00Z"))
         );
         wireMock.verify(3, getRequestedFor(urlEqualTo(path)));
+    }
+
+    @Test
+    void getRepositoryData_WhenConnectionFails_ThrowsGitHubUnavailableException() {
+        // given
+        wireMock.stubFor(get(urlEqualTo("/repos/owner/repo")).willReturn(aResponse()
+                .withFault(Fault.CONNECTION_RESET_BY_PEER)));
+
+        // when + then
+        assertThatThrownBy(() -> gitHubClient.getRepositoryData("owner", "repo"))
+                .isInstanceOf(GitHubUnavailableException.class)
+                .hasCauseInstanceOf(RetryableException.class);
     }
 }
